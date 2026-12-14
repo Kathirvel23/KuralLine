@@ -1,0 +1,6 @@
+{
+  "name": "KuralLine — Regional AI Voice Agent SaaS",
+  "description": "AI-powered telephone assistant platform enabling businesses to answer customer phone calls naturally in Tamil and Indian regional languages, capture orders, book appointments, and manage live calls.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

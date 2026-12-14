@@ -1,0 +1,313 @@
+{
+  "entities": {
+    "VoiceAgent": {
+      "title": "VoiceAgent",
+      "description": "An AI telephone voice agent configured for a specific business with its own dedicated Indian phone number, regional language, voice persona, and service catalog.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the business owner."
+        },
+        "businessName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Display name of the business."
+        },
+        "industry": {
+          "type": "string",
+          "enum": ["supermarket", "restaurant", "hospital", "automobile", "realestate", "general"],
+          "description": "Industry vertical of the business."
+        },
+        "phoneNumber": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 24,
+          "pattern": "^\\+?[0-9\\s\\-]{8,24}$",
+          "description": "Dedicated telephone number assigned to this business voice agent."
+        },
+        "primaryLanguage": {
+          "type": "string",
+          "enum": ["ta-IN", "ta-en", "hi-IN", "te-IN", "kn-IN", "ml-IN", "en-IN"],
+          "description": "Primary regional language spoken by the voice agent."
+        },
+        "voiceName": {
+          "type": "string",
+          "enum": ["Kore", "Zephyr", "Puck", "Charon", "Fenrir"],
+          "description": "Gemini voice preset used for phone audio synthesis."
+        },
+        "greetingText": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 400,
+          "description": "Opening line spoken by the AI agent when answering the phone."
+        },
+        "instructions": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 2500,
+          "description": "Operational instructions, tone, delivery rules, and business hours."
+        },
+        "catalogText": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 3500,
+          "description": "Products, menu items, doctors, services, or listings with pricing."
+        },
+        "taskType": {
+          "type": "string",
+          "enum": ["order", "appointment", "service_booking", "enquiry"],
+          "description": "Primary business task the AI voice agent captures during calls."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "paused"],
+          "description": "Whether the dedicated phone line is actively answering calls."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the voice agent was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the voice agent was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "businessName",
+        "industry",
+        "phoneNumber",
+        "primaryLanguage",
+        "voiceName",
+        "greetingText",
+        "instructions",
+        "catalogText",
+        "taskType",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CallLog": {
+      "title": "CallLog",
+      "description": "Recorded telephone conversation handled by a business AI voice agent, including caller metadata, transcript, and call summary.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the business owner."
+        },
+        "agentId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Document ID of the VoiceAgent that answered the call."
+        },
+        "businessName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Business name at the time of the call."
+        },
+        "agentPhoneNumber": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 24,
+          "description": "Dedicated phone number dialed by the customer."
+        },
+        "callerPhone": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 24,
+          "description": "Customer caller phone number."
+        },
+        "callerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Customer name identified during the call."
+        },
+        "language": {
+          "type": "string",
+          "enum": ["ta-IN", "ta-en", "hi-IN", "te-IN", "kn-IN", "ml-IN", "en-IN"],
+          "description": "Regional language spoken during the call."
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["live_voice", "voice_simulator"],
+          "description": "Whether the call used live audio streaming or interactive voice turns."
+        },
+        "durationSeconds": {
+          "type": "number",
+          "description": "Total duration of the call in seconds."
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 800,
+          "description": "Short English/regional summary of what the customer asked for."
+        },
+        "transcriptText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 12000,
+          "description": "Formatted conversation transcript between AI agent and customer."
+        },
+        "outcome": {
+          "type": "string",
+          "enum": ["order_placed", "appointment_booked", "enquiry_answered", "incomplete"],
+          "description": "Final classification of the call."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the call log was recorded."
+        }
+      },
+      "required": [
+        "ownerId",
+        "agentId",
+        "businessName",
+        "agentPhoneNumber",
+        "callerPhone",
+        "callerName",
+        "language",
+        "mode",
+        "durationSeconds",
+        "summary",
+        "transcriptText",
+        "outcome",
+        "createdAt"
+      ]
+    },
+    "CapturedRequest": {
+      "title": "CapturedRequest",
+      "description": "Structured customer order, appointment, service booking, or enquiry extracted from an AI voice call.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the business owner."
+        },
+        "agentId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Document ID of the VoiceAgent."
+        },
+        "callId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Document ID of the linked CallLog."
+        },
+        "businessName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Name of the business fulfilling the request."
+        },
+        "requestType": {
+          "type": "string",
+          "enum": ["order", "appointment", "service_booking", "enquiry"],
+          "description": "Category of the captured request."
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Customer full name."
+        },
+        "customerPhone": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 24,
+          "description": "Customer callback phone number."
+        },
+        "language": {
+          "type": "string",
+          "enum": ["ta-IN", "ta-en", "hi-IN", "te-IN", "kn-IN", "ml-IN", "en-IN"],
+          "description": "Language used by the customer."
+        },
+        "itemsSummary": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 1500,
+          "description": "Extracted line items, quantities, or service details."
+        },
+        "deliveryOrSlot": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300,
+          "description": "Delivery address or scheduled appointment date and time."
+        },
+        "estimatedTotal": {
+          "type": "number",
+          "description": "Estimated INR total amount if applicable."
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 600,
+          "description": "Additional customer preferences or instructions."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["new", "confirmed", "completed", "cancelled"],
+          "description": "Operational fulfillment status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the request was captured."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the request status was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "agentId",
+        "callId",
+        "businessName",
+        "requestType",
+        "customerName",
+        "customerPhone",
+        "language",
+        "itemsSummary",
+        "deliveryOrSlot",
+        "estimatedTotal",
+        "notes",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/voiceAgents/{agentId}": {
+      "schema": { "$ref": "#/entities/VoiceAgent" },
+      "description": "Business AI voice agent configurations owned by each signed-in account."
+    },
+    "/callLogs/{callId}": {
+      "schema": { "$ref": "#/entities/CallLog" },
+      "description": "Historical AI phone call logs and transcripts owned by each signed-in account."
+    },
+    "/capturedRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/CapturedRequest" },
+      "description": "Structured customer orders, appointments, and enquiries captured from AI phone calls."
+    }
+  }
+}

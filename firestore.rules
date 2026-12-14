@@ -1,0 +1,233 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global hardened primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidLanguage(lang) {
+      return lang is string && lang in ['ta-IN', 'ta-en', 'hi-IN', 'te-IN', 'kn-IN', 'ml-IN', 'en-IN'];
+    }
+
+    function isValidIndustry(ind) {
+      return ind is string && ind in ['supermarket', 'restaurant', 'hospital', 'automobile', 'realestate', 'general'];
+    }
+
+    function isValidTaskType(t) {
+      return t is string && t in ['order', 'appointment', 'service_booking', 'enquiry'];
+    }
+
+    function isValidVoice(v) {
+      return v is string && v in ['Kore', 'Zephyr', 'Puck', 'Charon', 'Fenrir'];
+    }
+
+    function ownsAgent(agentId) {
+      return exists(/databases/$(database)/documents/voiceAgents/$(agentId)) &&
+        get(/databases/$(database)/documents/voiceAgents/$(agentId)).data.ownerId == request.auth.uid;
+    }
+
+    // Validation Blueprint: VoiceAgent (matches firebase-blueprint.json verbatim)
+    function isValidVoiceAgent(data) {
+      return data.keys().hasAll([
+          'ownerId', 'businessName', 'industry', 'phoneNumber', 'primaryLanguage',
+          'voiceName', 'greetingText', 'instructions', 'catalogText', 'taskType',
+          'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'businessName', 'industry', 'phoneNumber', 'primaryLanguage',
+          'voiceName', 'greetingText', 'instructions', 'catalogText', 'taskType',
+          'status', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        data.businessName is string && data.businessName.size() >= 2 && data.businessName.size() <= 120 &&
+        isValidIndustry(data.industry) &&
+        data.phoneNumber is string && data.phoneNumber.size() >= 8 && data.phoneNumber.size() <= 24 &&
+        data.phoneNumber.matches('^\\+?[0-9\\s\\-]{8,24}$') &&
+        isValidLanguage(data.primaryLanguage) &&
+        isValidVoice(data.voiceName) &&
+        data.greetingText is string && data.greetingText.size() >= 5 && data.greetingText.size() <= 400 &&
+        data.instructions is string && data.instructions.size() >= 10 && data.instructions.size() <= 2500 &&
+        data.catalogText is string && data.catalogText.size() <= 3500 &&
+        isValidTaskType(data.taskType) &&
+        data.status is string && data.status in ['active', 'paused'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: CallLog (matches firebase-blueprint.json verbatim)
+    function isValidCallLog(data) {
+      return data.keys().hasAll([
+          'ownerId', 'agentId', 'businessName', 'agentPhoneNumber', 'callerPhone',
+          'callerName', 'language', 'mode', 'durationSeconds', 'summary',
+          'transcriptText', 'outcome', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'agentId', 'businessName', 'agentPhoneNumber', 'callerPhone',
+          'callerName', 'language', 'mode', 'durationSeconds', 'summary',
+          'transcriptText', 'outcome', 'createdAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        isValidId(data.agentId) &&
+        data.businessName is string && data.businessName.size() >= 2 && data.businessName.size() <= 120 &&
+        data.agentPhoneNumber is string && data.agentPhoneNumber.size() >= 8 && data.agentPhoneNumber.size() <= 24 &&
+        data.callerPhone is string && data.callerPhone.size() >= 6 && data.callerPhone.size() <= 24 &&
+        data.callerName is string && data.callerName.size() >= 1 && data.callerName.size() <= 100 &&
+        isValidLanguage(data.language) &&
+        data.mode is string && data.mode in ['live_voice', 'voice_simulator'] &&
+        data.durationSeconds is number && data.durationSeconds >= 0 && data.durationSeconds <= 7200 &&
+        data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 800 &&
+        data.transcriptText is string && data.transcriptText.size() >= 1 && data.transcriptText.size() <= 12000 &&
+        data.outcome is string && data.outcome in ['order_placed', 'appointment_booked', 'enquiry_answered', 'incomplete'] &&
+        data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: CapturedRequest (matches firebase-blueprint.json verbatim)
+    function isValidCapturedRequest(data) {
+      return data.keys().hasAll([
+          'ownerId', 'agentId', 'callId', 'businessName', 'requestType',
+          'customerName', 'customerPhone', 'language', 'itemsSummary',
+          'deliveryOrSlot', 'estimatedTotal', 'notes', 'status',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'agentId', 'callId', 'businessName', 'requestType',
+          'customerName', 'customerPhone', 'language', 'itemsSummary',
+          'deliveryOrSlot', 'estimatedTotal', 'notes', 'status',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        isValidId(data.agentId) &&
+        isValidId(data.callId) &&
+        data.businessName is string && data.businessName.size() >= 2 && data.businessName.size() <= 120 &&
+        isValidTaskType(data.requestType) &&
+        data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 100 &&
+        data.customerPhone is string && data.customerPhone.size() >= 6 && data.customerPhone.size() <= 24 &&
+        isValidLanguage(data.language) &&
+        data.itemsSummary is string && data.itemsSummary.size() >= 2 && data.itemsSummary.size() <= 1500 &&
+        data.deliveryOrSlot is string && data.deliveryOrSlot.size() <= 300 &&
+        data.estimatedTotal is number && data.estimatedTotal >= 0 && data.estimatedTotal <= 10000000 &&
+        data.notes is string && data.notes.size() <= 600 &&
+        data.status is string && data.status in ['new', 'confirmed', 'completed', 'cancelled'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Collection: voiceAgents
+    match /voiceAgents/{agentId} {
+      allow get: if isSignedIn() && isValidId(agentId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser() &&
+        isValidId(agentId) &&
+        isValidVoiceAgent(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(agentId) &&
+        isValidVoiceAgent(incoming()) &&
+        existing().ownerId == request.auth.uid &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          // Action 1: Toggle active/paused status
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) ||
+          // Action 2: Full configuration edit
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'businessName', 'industry', 'phoneNumber', 'primaryLanguage',
+            'voiceName', 'greetingText', 'instructions', 'catalogText',
+            'taskType', 'status', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerifiedUser() &&
+        isValidId(agentId) &&
+        existing().ownerId == request.auth.uid;
+    }
+
+    // Collection: callLogs (immutable call history + PII protected)
+    match /callLogs/{callId} {
+      allow get: if isSignedIn() && isValidId(callId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser() &&
+        isValidId(callId) &&
+        isValidCallLog(incoming()) &&
+        incoming().createdAt == request.time &&
+        ownsAgent(incoming().agentId);
+
+      allow update: if false;
+
+      allow delete: if isVerifiedUser() &&
+        isValidId(callId) &&
+        existing().ownerId == request.auth.uid;
+    }
+
+    // Collection: capturedRequests (Orders, Appointments, Service Bookings, Enquiries)
+    match /capturedRequests/{requestId} {
+      allow get: if isSignedIn() && isValidId(requestId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser() &&
+        isValidId(requestId) &&
+        isValidCapturedRequest(incoming()) &&
+        incoming().status == 'new' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        ownsAgent(incoming().agentId) &&
+        existsAfter(/databases/$(database)/documents/callLogs/$(incoming().callId));
+
+      allow update: if isVerifiedUser() &&
+        isValidId(requestId) &&
+        isValidCapturedRequest(incoming()) &&
+        existing().ownerId == request.auth.uid &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().agentId == existing().agentId &&
+        incoming().callId == existing().callId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        // Terminal state locking: completed and cancelled cannot be modified
+        !(existing().status in ['completed', 'cancelled']) && (
+          // Action 1: Confirm new request
+          (existing().status == 'new' && incoming().status == 'confirmed' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+          // Action 2: Complete confirmed request
+          (existing().status == 'confirmed' && incoming().status == 'completed' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+          // Action 3: Cancel open request
+          (incoming().status == 'cancelled' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+        );
+
+      allow delete: if isVerifiedUser() &&
+        isValidId(requestId) &&
+        existing().ownerId == request.auth.uid;
+    }
+  }
+}
