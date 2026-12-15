@@ -7,8 +7,8 @@ interface LandingViewProps {
   authError: string | null;
 }
 
-const HERO_IMG = '/src/assets/images/hero_voice_studio_1797259572980.jpg';
-const SUPERMARKET_IMG = '/src/assets/images/industry_supermarket_1797259571055.jpg';
+const HERO_IMG = `${import.meta.env.BASE_URL}src/assets/images/hero_voice_studio_1797259572980.jpg`;
+const SUPERMARKET_IMG = `${import.meta.env.BASE_URL}src/assets/images/industry_supermarket_1797259571055.jpg`;
 
 const SAMPLE_DIALOGUE = [
   {

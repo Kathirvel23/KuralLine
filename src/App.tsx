@@ -47,7 +47,7 @@ import type {
   WorkspaceTab,
 } from './types';
 
-const FALLBACK_AVATAR = '/src/assets/images/avatar_business_lead_1797259575498.jpg';
+const FALLBACK_AVATAR = `${import.meta.env.BASE_URL}src/assets/images/avatar_business_lead_1797259575498.jpg`;
 
 const NAV_ITEMS: Array<{
   id: WorkspaceTab;
